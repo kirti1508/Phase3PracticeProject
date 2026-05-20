@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html>
+
+<body>
+
+<h2>Cashfree Payment</h2>
+
+<input type="number" id="amount" placeholder="Enter Amount">
+<br><br>
+
+<input type="email" id="email" placeholder="Enter Your Email">
+<br><br>
+
+<button onclick="payNow()">Pay Now</button>
+
+<script src="https://sdk.cashfree.com/js/v3/cashfree.js"></script>
+
+<script>
+
+async function payNow() {
+
+    const amount = document.getElementById("amount").value;
+
+    const email = document.getElementById("email").value;
+
+    const orderId = "ORDER_" + Date.now();
+
+    const response = await fetch("http://localhost:6060/api/payment/create", {
+
+        method: "POST",
+
+        headers: {
+            "Content-Type": "application/json"
+        },
+
+        body: JSON.stringify({
+
+            amount: amount,
+
+            customerId: "cust_" + Date.now(),
+
+            orderId: orderId,
+
+            email: email,
+
+            phone: "9999999999"
+        })
+    });
+
+    const sessionId = await response.text();
+
+    const cashfree = Cashfree({
+        mode: "sandbox"
+    });
+
+    cashfree.checkout({
+        paymentSessionId: sessionId,
+        redirectTarget: "_modal"
+    }).then(async (result) => {
+
+        console.log("PAYMENT SUCCESS");
+
+        // SUCCESS API CALL
+        await fetch("http://localhost:6060/api/payment/success", {
+
+            method: "POST",
+
+            headers: {
+                "Content-Type": "application/json"
+            },
+
+            body: JSON.stringify({
+
+                email: email,
+                orderId: orderId,
+                amount: amount
+            })
+        });
+
+        alert("Payment Successful & Receipt Sent");
+
+    }).catch((err) => {
+
+        console.log(err);
+
+        alert("Payment Failed");
+    });
+}
+
+</script>
+
+</body>
+</html>
